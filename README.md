@@ -62,8 +62,8 @@ real-estate-management-system/
 
 ### 2. Clone and run
 ```bash
-git clone https://github.com/raghav25bai10853/Real-Estate-Database-Management-System.git
-cd Real-Estate-Database-Management-System
+git clone https://github.com/RaghavBansal007/Real-Estate-Database-Management-System-java.git
+cd Real-Estate-Database-Management-System-java
 mvn spring-boot:run
 ```
 Or build a runnable jar:
