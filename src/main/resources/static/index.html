@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Real Estate Management System</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #10b981;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 24px 20px 60px;
+    }
+    .container { max-width: 1100px; margin: 0 auto; }
+    header {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 12px; margin-bottom: 24px;
+      padding-bottom: 16px; border-bottom: 1px solid var(--border);
+    }
+    h1 { font-size: 1.45rem; }
+    .nav-links { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    a.link-btn, button {
+      background: var(--surface); color: var(--text); border: 1px solid var(--border);
+      padding: 8px 14px; border-radius: 8px; font-size: 0.85rem; cursor: pointer;
+      text-decoration: none;
+    }
+    button.primary { background: var(--accent); color: #0f172a; border: none; font-weight: 700; }
+    button.danger { background: rgba(239,68,68,0.15); color: #fca5a5; border-color: rgba(239,68,68,0.4); }
+    .filters {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px; background: var(--surface); padding: 14px; border-radius: 12px;
+      border: 1px solid var(--border); margin-bottom: 20px;
+    }
+    input, select, textarea {
+      background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 10px; font-size: 0.9rem; width: 100%;
+    }
+    .grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 14px;
+    }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .card-top { display: flex; justify-content: space-between; font-size: 0.78rem; }
+    .badge {
+      padding: 3px 8px; border-radius: 6px; font-weight: 600;
+      background: rgba(56,189,248,0.15); color: var(--accent);
+    }
+    .status-available { background: rgba(16,185,129,0.15); color: #34d399; }
+    .status-sold { background: rgba(239,68,68,0.15); color: #fca5a5; }
+    .price { font-size: 1.15rem; font-weight: 700; color: var(--accent); }
+    .muted { color: var(--muted); font-size: 0.86rem; }
+    .card-actions { display: flex; gap: 8px; margin-top: auto; padding-top: 8px; }
+    .modal {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.65);
+      display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50;
+    }
+    .modal.hidden, .hidden { display: none !important; }
+    .modal-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+      padding: 20px; width: 100%; max-width: 440px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .row { display: flex; justify-content: space-between; align-items: center; }
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; background: var(--green); color: #0f172a;
+      padding: 10px 16px; border-radius: 10px; font-weight: 600; z-index: 60;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Real Estate Management System</h1>
+        <p class="muted">Spring Boot + JdbcTemplate + H2 REST API</p>
+      </div>
+      <div class="nav-links">
+        <a class="link-btn" href="/swagger-ui.html" target="_blank">Swagger API Docs</a>
+        <a class="link-btn" href="/h2-console" target="_blank">H2 Console</a>
+        <button id="adminLoginBtn">Admin Login</button>
+        <button id="addPropBtn" class="primary hidden">+ Add Property</button>
+        <button id="viewInqBtn" class="hidden">View Inquiries</button>
+      </div>
+    </header>
+
+    <section class="filters">
+      <input id="fCity" placeholder="City (e.g., Bhopal)" />
+      <select id="fType">
+        <option value="">All Types</option>
+        <option value="APARTMENT">Apartment</option>
+        <option value="VILLA">Villa</option>
+        <option value="HOUSE">House</option>
+        <option value="PLOT">Plot</option>
+      </select>
+      <select id="fStatus">
+        <option value="">All Status</option>
+        <option value="AVAILABLE">Available</option>
+        <option value="SOLD">Sold</option>
+        <option value="RENTED">Rented</option>
+      </select>
+      <input id="fMaxPrice" type="number" placeholder="Max Price (INR)" />
+      <button class="primary" onclick="searchProperties()">Search</button>
+      <button onclick="resetFilters()">Reset</button>
+    </section>
+
+    <main id="propGrid" class="grid"></main>
+  </div>
+
+  <!-- Admin Login Modal -->
+  <div id="loginModal" class="modal hidden">
+    <form id="loginForm" class="modal-card">
+      <div class="row"><h3>Admin Login</h3><button type="button" onclick="closeModal('loginModal')">&times;</button></div>
+      <input id="lUser" value="admin" placeholder="Username" required />
+      <input id="lPass" type="password" value="admin123" placeholder="Password" required />
+      <button type="submit" class="primary">Login</button>
+    </form>
+  </div>
+
+  <!-- Add Property Modal -->
+  <div id="addModal" class="modal hidden">
+    <form id="addForm" class="modal-card">
+      <div class="row"><h3>Add Property</h3><button type="button" onclick="closeModal('addModal')">&times;</button></div>
+      <input id="pTitle" placeholder="Title" required />
+      <input id="pCity" placeholder="City" required />
+      <input id="pAddr" placeholder="Address" />
+      <select id="pType">
+        <option value="APARTMENT">APARTMENT</option>
+        <option value="VILLA">VILLA</option>
+        <option value="HOUSE">HOUSE</option>
+        <option value="PLOT">PLOT</option>
+      </select>
+      <input id="pPrice" type="number" placeholder="Price" required />
+      <input id="pBeds" type="number" placeholder="Bedrooms" value="2" />
+      <input id="pBaths" type="number" placeholder="Bathrooms" value="2" />
+      <input id="pArea" type="number" placeholder="Area (sqft)" value="1200" />
+      <textarea id="pDesc" rows="2" placeholder="Description"></textarea>
+      <button type="submit" class="primary">Create Property</button>
+    </form>
+  </div>
+
+  <!-- Inquiry Modal -->
+  <div id="inqModal" class="modal hidden">
+    <form id="inqForm" class="modal-card">
+      <div class="row"><h3>Submit Inquiry</h3><button type="button" onclick="closeModal('inqModal')">&times;</button></div>
+      <input type="hidden" id="iPropId" />
+      <input id="iName" placeholder="Your Name" required />
+      <input id="iEmail" type="email" placeholder="Email" required />
+      <input id="iPhone" placeholder="Phone" required />
+      <textarea id="iMsg" rows="3" placeholder="Message"></textarea>
+      <button type="submit" class="primary">Send Inquiry</button>
+    </form>
+  </div>
+
+  <!-- Inquiries List Modal -->
+  <div id="inqListModal" class="modal hidden">
+    <div class="modal-card" style="max-width:650px; max-height:80vh; overflow:auto;">
+      <div class="row"><h3>Customer Inquiries</h3><button type="button" onclick="closeModal('inqListModal')">&times;</button></div>
+      <div id="inqListBody" class="muted">Loading...</div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    let isAdmin = false;
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.remove("hidden");
+      setTimeout(() => t.classList.add("hidden"), 2500);
+    }
+
+    function openModal(id) { document.getElementById(id).classList.remove("hidden"); }
+    function closeModal(id) { document.getElementById(id).classList.add("hidden"); }
+
+    function formatPrice(n) {
+      return new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(n);
+    }
+
+    async function loadProperties(url = "/api/properties") {
+      const res = await fetch(url);
+      const json = await res.json();
+      const list = json.data || [];
+      const grid = document.getElementById("propGrid");
+      if (!list.length) {
+        grid.innerHTML = `<div class="card muted">No properties match your filters.</div>`;
+        return;
+      }
+      grid.innerHTML = list.map(p => `
+        <article class="card">
+          <div class="card-top">
+            <span class="badge">${p.type}</span>
+            <span class="badge ${p.status === 'AVAILABLE' ? 'status-available' : 'status-sold'}">${p.status}</span>
+          </div>
+          <h3>${p.title}</h3>
+          <div class="price">${formatPrice(p.price)}</div>
+          <div class="muted">${p.city}${p.address ? ' • ' + p.address : ''}</div>
+          <div class="muted">${p.bedrooms ?? '-'} Beds • ${p.bathrooms ?? '-'} Baths • ${p.areaSqft ?? '-'} sqft</div>
+          <p class="muted">${p.description || ''}</p>
+          <div class="card-actions">
+            <button class="primary" onclick="openInquiry(${p.id})">Inquire</button>
+            ${isAdmin ? `<button class="danger" onclick="deleteProperty(${p.id})">Delete</button>` : ''}
+          </div>
+        </article>
+      `).join("");
+    }
+
+    function searchProperties() {
+      const params = new URLSearchParams();
+      const city = document.getElementById("fCity").value.trim();
+      const type = document.getElementById("fType").value;
+      const status = document.getElementById("fStatus").value;
+      const maxPrice = document.getElementById("fMaxPrice").value;
+      if (city) params.set("city", city);
+      if (type) params.set("type", type);
+      if (status) params.set("status", status);
+      if (maxPrice) params.set("maxPrice", maxPrice);
+      loadProperties("/api/properties/search?" + params.toString());
+    }
+
+    function resetFilters() {
+      document.getElementById("fCity").value = "";
+      document.getElementById("fType").value = "";
+      document.getElementById("fStatus").value = "";
+      document.getElementById("fMaxPrice").value = "";
+      loadProperties();
+    }
+
+    function openInquiry(propId) {
+      document.getElementById("iPropId").value = propId;
+      openModal("inqModal");
+    }
+
+    async function deleteProperty(id) {
+      const res = await fetch(`/api/properties/${id}`, { method: "DELETE" });
+      if (res.ok) {
+        showToast("Property deleted");
+        loadProperties();
+      }
+    }
+
+    document.getElementById("adminLoginBtn").onclick = () => openModal("loginModal");
+    document.getElementById("addPropBtn").onclick = () => openModal("addModal");
+    document.getElementById("viewInqBtn").onclick = async () => {
+      openModal("inqListModal");
+      const res = await fetch("/api/inquiries");
+      const json = await res.json();
+      const items = json.data || [];
+      document.getElementById("inqListBody").innerHTML = items.length
+        ? items.map(i => `<div style="padding:10px 0;border-bottom:1px solid var(--border)"><b>${i.name}</b> (${i.email}, ${i.phone}) — Property #${i.propertyId}<br/>${i.message || ''}</div>`).join("")
+        : "No inquiries yet.";
+    };
+
+    document.getElementById("loginForm").onsubmit = async (e) => {
+      e.preventDefault();
+      const res = await fetch("/api/admin/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: lUser.value, password: lPass.value })
+      });
+      if (res.ok) {
+        isAdmin = true;
+        closeModal("loginModal");
+        document.getElementById("adminLoginBtn").classList.add("hidden");
+        document.getElementById("addPropBtn").classList.remove("hidden");
+        document.getElementById("viewInqBtn").classList.remove("hidden");
+        showToast("Admin logged in");
+        loadProperties();
+      } else {
+        alert("Invalid credentials");
+      }
+    };
+
+    document.getElementById("addForm").onsubmit = async (e) => {
+      e.preventDefault();
+      const payload = {
+        title: pTitle.value, city: pCity.value, address: pAddr.value,
+        type: pType.value, price: Number(pPrice.value),
+        bedrooms: Number(pBeds.value), bathrooms: Number(pBaths.value),
+        areaSqft: Number(pArea.value), status: "AVAILABLE", description: pDesc.value
+      };
+      const res = await fetch("/api/properties", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      if (res.ok) {
+        e.target.reset();
+        closeModal("addModal");
+        showToast("Property created");
+        loadProperties();
+      }
+    };
+
+    document.getElementById("inqForm").onsubmit = async (e) => {
+      e.preventDefault();
+      const payload = {
+        propertyId: Number(iPropId.value),
+        name: iName.value, email: iEmail.value, phone: iPhone.value, message: iMsg.value
+      };
+      const res = await fetch("/api/inquiries", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      if (res.ok) {
+        e.target.reset();
+        closeModal("inqModal");
+        showToast("Inquiry submitted!");
+      }
+    };
+
+    loadProperties();
+  </script>
+</body>
+</html>

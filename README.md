@@ -1,9 +1,11 @@
 # Real Estate Management System
 
-## Overview
-This is a **backend-only REST API** for managing real estate property listings, built with **Spring Boot + JdbcTemplate + H2 (file-based database)**. It allows an admin to manage property records (add/update/delete/search) and allows customers to submit inquiries about a property. There is no frontend — it is meant to be tested entirely via the command line (curl) against the local server. The project follows a clean layered architecture (Controller → Service → DAO → Model) using plain JDBC (no JPA/Hibernate), so every SQL query is explicit and easy to follow.
+[![Java CI with Maven](https://github.com/RaghavBansal007/Real-Estate-Database-Management-System-java/actions/workflows/ci.yml/badge.svg)](https://github.com/RaghavBansal007/Real-Estate-Database-Management-System-java/actions/workflows/ci.yml)
 
-> **This project is fully runnable and testable from the command line.** No GUI, IDE, browser, or graphical installer is required to build, run, or test it — everything works with plain terminal commands: `mvn spring-boot:run` to start the server on `localhost:8080`, and `curl` to send requests to it and see the JSON response, all inside the terminal.
+## Overview
+This is a **full-stack REST API & interactive dashboard** for managing real estate property listings, built with **Spring Boot + JdbcTemplate + H2 (file-based database)**. It allows an admin to manage property records (add/update/delete/search) and allows customers to browse properties and submit inquiries. The project follows a clean layered architecture (Controller → Service → DAO → Model) using plain JDBC (no JPA/Hibernate), so every SQL query is explicit and easy to follow.
+
+> **Interactive UI + Swagger Docs + CLI:** Start the app with `mvn spring-boot:run`, then open **http://localhost:8080** for the Web Dashboard, **http://localhost:8080/swagger-ui.html** for interactive Swagger API docs, or test via `curl` in the terminal.
 
 ## Features
 - **Property CRUD** — create, read, update, delete property listings
@@ -24,7 +26,9 @@ This is a **backend-only REST API** for managing real estate property listings, 
 | Database           | H2 (file-based, embedded) |
 | Build tool         | Maven |
 | Validation         | Jakarta Bean Validation |
-| API testing        | curl (command line) |
+| API Docs           | Swagger / OpenAPI (`springdoc-openapi`) |
+| Testing & CI       | JUnit 5 + MockMvc + GitHub Actions |
+| Frontend           | HTML, CSS, Vanilla JS (`static/index.html`) |
 
 ## Project Layers
 ```
@@ -72,7 +76,15 @@ mvn clean package
 java -jar target/real-estate-management-system.jar
 ```
 
-The app starts on **http://localhost:8080**.
+The app starts on **http://localhost:8080**:
+- **Web Dashboard:** `http://localhost:8080`
+- **Swagger API Docs:** `http://localhost:8080/swagger-ui.html`
+- **H2 Database Console:** `http://localhost:8080/h2-console`
+
+### Run Automated Tests
+```bash
+mvn test
+```
 
 ### 3. Where is my data stored?
 This project uses **file-based H2** (not in-memory), configured in `application.properties`:
